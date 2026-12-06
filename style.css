@@ -126,7 +126,7 @@ kbd{border:1px solid var(--line);border-radius:4px;padding:1px 6px;font-family:v
 .cover-info li.members{flex-basis:100%;justify-content:center;flex-wrap:wrap;gap:6px 16px}
 .cover-info li.members span{white-space:nowrap}
 .cover-info li.members small{font-family:var(--mono);font-size:.68rem;color:var(--muted)}
-.scroll-cue{position:absolute;z-index:2;right:clamp(60px,6vw,90px);bottom:90px;display:flex;align-items:center;gap:10px;text-decoration:none;font-family:var(--mono);font-size:.7rem;letter-spacing:.12em;text-transform:uppercase}
+.scroll-cue{position:absolute;z-index:2;right:clamp(60px,6vw,90px);bottom:clamp(130px,16vh,170px);display:flex;align-items:center;gap:10px;text-decoration:none;font-family:var(--mono);font-size:.7rem;letter-spacing:.12em;text-transform:uppercase}
 .scroll-cue .disc{animation:bob 2.2s ease-in-out infinite}
 @keyframes bob{50%{transform:translateY(7px)}}
 
