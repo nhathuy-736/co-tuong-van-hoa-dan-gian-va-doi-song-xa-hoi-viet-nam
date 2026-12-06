@@ -208,9 +208,11 @@ function currentIndex() { let best = 0, bd = Infinity; scenes.forEach((s, i) => 
 function goScene(d) {
   const i = currentIndex(); const s = scenes[i]; const r = s.getBoundingClientRect();
   // inside a tall scene: page through it first
-  if (d > 0 && r.bottom > innerHeight + 40) { scrollBy({top: innerHeight * .85, behavior: reduce ? 'auto' : 'smooth'}); return; }
-  const t = scenes[Math.max(0, Math.min(scenes.length - 1, i + d))];
-  t.scrollIntoView({behavior: reduce ? 'auto' : 'smooth'});
+  if (d > 0 && r.bottom > innerHeight + 40) { scrollBy({top: innerHeight * .85, behavior: reduce ? 'auto' : 'smooth'}); return wait(520); }
+  if (d < 0 && r.top < -40) { scrollBy({top: Math.max(r.top, -innerHeight * .85), behavior: reduce ? 'auto' : 'smooth'}); return wait(520); }
+  const j = Math.max(0, Math.min(scenes.length - 1, i + d));
+  if (j === i) return wait(200);
+  return morphTo(scenes[j], d);
 }
 
 /* ================= small interactions ================= */
@@ -279,6 +281,51 @@ const rio = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersectin
 $$('.reveal').forEach(e => rio.observe(e));
 
 /* keyboard (presenter) */
+/* ================= morph transitions (View Transitions API) ================= */
+function wait(ms) { return new Promise(r => setTimeout(r, ms)); }
+const canMorph = !reduce && typeof document.startViewTransition === 'function';
+let morphing = null;
+function tagDisc(s, on) { const e = s && s.querySelector('.ch-head .disc'); if (e) e.style.viewTransitionName = on ? 'm-disc' : ''; }
+function morphTo(t, d) {
+  if (!canMorph) { t.scrollIntoView({behavior: reduce ? 'auto' : 'smooth'}); return wait(600); }
+  if (morphing) return morphing;
+  const cur = scenes[currentIndex()];
+  if (t === cur && Math.abs(t.getBoundingClientRect().top) < 2) return wait(0);
+  const root = document.documentElement;
+  root.dataset.dir = (d != null ? d : scenes.indexOf(t) - scenes.indexOf(cur)) >= 0 ? 'down' : 'up';
+  tagDisc(cur, true);
+  const vt = document.startViewTransition(() => {
+    tagDisc(cur, false);
+    root.style.scrollSnapType = 'none';
+    window.scrollTo({top: t.getBoundingClientRect().top + scrollY, behavior: 'instant'});
+    $$('.reveal', t).forEach(e => e.classList.add('in'));
+    tagDisc(t, true);
+  });
+  morphing = vt.finished.catch(() => {}).then(() => { tagDisc(t, false); root.style.scrollSnapType = ''; morphing = null; });
+  return morphing;
+}
+/* one wheel gesture = one scene (desktop); touch screens keep native scrolling */
+const wheelNav = () => canMorph && matchMedia('(pointer: fine)').matches && innerWidth > 900 && innerHeight > 560;
+let wLock = false, wLast = 0;
+addEventListener('wheel', e => {
+  if (!wheelNav() || e.ctrlKey || menu.classList.contains('open') || (lb && lb.classList.contains('open'))) return;
+  if (Math.abs(e.deltaX) > Math.abs(e.deltaY)) return;
+  e.preventDefault();
+  wLast = performance.now();
+  if (wLock || Math.abs(e.deltaY) < 4) return;
+  wLock = true;
+  goScene(e.deltaY > 0 ? 1 : -1).then(() => { const rel = () => { if (performance.now() - wLast > 160) wLock = false; else setTimeout(rel, 50); }; rel(); });
+}, {passive: false});
+/* in-page links (rail, menu, cover) also morph */
+document.addEventListener('click', e => {
+  const a = e.target.closest('a[href^="#"]'); if (!a || !canMorph || e.defaultPrevented) return;
+  const id = a.getAttribute('href').slice(1); const t = id === 'top' ? scenes[0] : document.getElementById(id);
+  if (!t || !t.classList.contains('scene')) return;
+  e.preventDefault();
+  const go = () => { morphTo(t); history.replaceState(null, '', '#' + id); };
+  if (a.closest('#menu')) setTimeout(go, 260); else go();
+});
+
 addEventListener('keydown', e => {
   if (e.target.matches('input, textarea')) return;
   if (lb.classList.contains('open')) { if (e.key === 'Escape') lbClose(); if (e.key === 'ArrowRight') lbShow(li + 1); if (e.key === 'ArrowLeft') lbShow(li - 1); return; }
@@ -290,7 +337,7 @@ addEventListener('keydown', e => {
   if (menu.classList.contains('open')) return;
   if (['arrowdown', 'pagedown', ' '].includes(k)) { e.preventDefault(); goScene(1); }
   else if (['arrowup', 'pageup'].includes(k)) { e.preventDefault(); goScene(-1); }
-  else if (k === 'home') { e.preventDefault(); scenes[0].scrollIntoView(); }
-  else if (k === 'end') { e.preventDefault(); scenes[scenes.length - 1].scrollIntoView(); }
+  else if (k === 'home') { e.preventDefault(); morphTo(scenes[0], -1); }
+  else if (k === 'end') { e.preventDefault(); morphTo(scenes[scenes.length - 1], 1); }
 });
 })();

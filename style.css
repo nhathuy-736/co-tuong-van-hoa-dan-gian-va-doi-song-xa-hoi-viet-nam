@@ -421,3 +421,24 @@ kbd{border:1px solid var(--line);border-radius:4px;padding:1px 6px;font-family:v
   .reveal{opacity:1;transform:none}
   .scroll .scroll-paper{transform:none}
 }
+
+/* ===== morph transitions between scenes ===== */
+.topbar{view-transition-name:vt-top}.rail{view-transition-name:vt-rail}.progress{view-transition-name:vt-prog}
+::view-transition-group(vt-top),::view-transition-group(vt-rail),::view-transition-group(vt-prog){animation:none}
+::view-transition-old(vt-top),::view-transition-new(vt-top),::view-transition-old(vt-rail),::view-transition-new(vt-rail),::view-transition-old(vt-prog),::view-transition-new(vt-prog){animation-duration:.35s}
+::view-transition-old(root),::view-transition-new(root){animation-duration:.85s;animation-timing-function:cubic-bezier(.65,.05,.25,1);animation-fill-mode:both;will-change:transform,opacity}
+::view-transition-old(root){animation-name:mOutDown}
+::view-transition-new(root){animation-name:mInDown}
+html[data-dir=up]::view-transition-old(root){animation-name:mOutUp}
+html[data-dir=up]::view-transition-new(root){animation-name:mInUp}
+@keyframes mOutDown{to{opacity:0;transform:translateY(-12vh) scale(.95);filter:blur(5px) brightness(.75)}}
+@keyframes mInDown{from{opacity:0;transform:translateY(12vh) scale(1.03);filter:blur(5px)}}
+@keyframes mOutUp{to{opacity:0;transform:translateY(12vh) scale(.95);filter:blur(5px) brightness(.75)}}
+@keyframes mInUp{from{opacity:0;transform:translateY(-12vh) scale(1.03);filter:blur(5px)}}
+::view-transition-group(m-disc){animation-duration:.85s;animation-timing-function:cubic-bezier(.65,.05,.25,1);z-index:5}
+::view-transition-old(m-disc),::view-transition-new(m-disc){animation-duration:.85s;animation-timing-function:cubic-bezier(.65,.05,.25,1)}
+::view-transition-old(m-disc){animation-name:mDiscOut}
+::view-transition-new(m-disc){animation-name:mDiscIn}
+@keyframes mDiscOut{to{opacity:0;transform:rotate(-35deg) scale(.9)}}
+@keyframes mDiscIn{from{opacity:0;transform:rotate(35deg) scale(.9)}}
+@media (prefers-reduced-motion: reduce){::view-transition-group(*),::view-transition-old(*),::view-transition-new(*){animation:none!important}}
